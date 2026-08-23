@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Attendance Rx">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1C2B23">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Attendance Rx — B.Pharm Sem 1 (Batch B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF1EA; --surface:#FFFFFF; --ink:#1C2B23; --ink-soft:#5B6B62;
+    --amber:#B5651D; --amber-soft:#F2E2CE;
+    --teal:#2F6F62; --teal-soft:#DCEAE6;
+    --brick:#A13D3D; --brick-soft:#F3DEDE;
+    --holiday:#5B7A99; --holiday-soft:#DEE6ED;
+    --leave:#8A5FA3; --leave-soft:#EAE0F0;
+    --line:#D8DCD3; --foil:#DDE2D8; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;min-height:100vh;padding:28px 16px 60px;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:560px;margin:0 auto;}
+
+  .label-strip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden;margin-bottom:16px;}
+  .label-strip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(45deg, var(--amber), var(--amber) 6px, var(--amber-soft) 6px, var(--amber-soft) 12px);}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-left:10px;}
+  h1{font-family:'Bitter',serif;font-size:24px;font-weight:700;margin:4px 0 2px 10px;letter-spacing:-.01em;}
+  .sub{margin-left:10px;font-size:12.5px;color:var(--ink-soft);}
+
+  .info-card{background:var(--holiday-soft);border:1px solid var(--holiday);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:11.5px;line-height:1.55;color:var(--ink);}
+  .info-card b{color:var(--holiday);}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;}
+  .card h2{font-family:'Bitter',serif;font-size:15px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;}
+  .today-date{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);font-weight:500;}
+
+  /* At-risk banner */
+  .risk-banner{background:var(--brick-soft);border:1px solid var(--brick);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:12.5px;color:var(--ink);}
+  .risk-banner b{color:var(--brick);}
+  .risk-banner.ok{background:var(--teal-soft);border-color:var(--teal);}
+  .risk-banner.ok b{color:var(--teal);}
+
+  /* Dashboard grid */
+  .dash-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;}
+  .dash-card{background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 10px;cursor:pointer;text-align:left;}
+  .dash-card.active{border-color:var(--ink);}
+  .dash-card .code{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:var(--ink-soft);}
+  .dash-card .name{font-size:11px;font-weight:600;margin:2px 0 6px;line-height:1.25;min-height:28px;}
+  .dash-card .pct{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;}
+  .dash-card.ok .pct{color:var(--teal);}
+  .dash-card.bad .pct{color:var(--brick);}
+  .dash-card.empty .pct{color:var(--ink-soft);}
+
+  /* Subject rows in Today's dose */
+  .subj-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);}
+  .subj-row:last-child{border-bottom:none;}
+  .subj-info{flex:1;min-width:0;}
+  .subj-code{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:var(--ink-soft);}
+  .subj-name{font-size:12px;font-weight:500;line-height:1.2;}
+  .subj-btns{display:flex;gap:5px;flex-shrink:0;}
+  .mini-btn{width:32px;height:32px;border-radius:8px;border:2px solid var(--line);background:var(--surface);font-weight:700;font-size:12px;cursor:pointer;color:var(--ink-soft);}
+  .mini-btn.present.active{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .mini-btn.absent.active{background:var(--brick);border-color:var(--brick);color:#fff;}
+  .mini-btn.leave.active{background:var(--leave);border-color:var(--leave);color:#fff;}
+  .mini-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+  .holiday-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);}
+  .holiday-row span{font-size:12px;color:var(--ink-soft);}
+  .holiday-toggle{border:2px solid var(--holiday);background:var(--surface);color:var(--holiday);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;}
+  .holiday-toggle.active{background:var(--holiday);color:#fff;}
+
+  /* Subject selector + calendar */
+  .subj-select{width:100%;padding:10px 12px;border-radius:10px;border:2px solid var(--line);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:var(--ink);background:var(--surface);margin-bottom:14px;}
+  .month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .month-nav button{background:none;border:1px solid var(--line);border-radius:8px;width:30px;height:30px;cursor:pointer;color:var(--ink);font-size:14px;}
+  .month-nav button:disabled{opacity:.3;cursor:default;}
+  .month-name{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);}
+  .blister{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
+  .dow{font-family:'JetBrains Mono',monospace;font-size:9px;text-align:center;color:var(--ink-soft);font-weight:700;}
+  .pocket{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;cursor:pointer;position:relative;background:radial-gradient(circle at 35% 30%, #fff 0%, var(--foil) 55%, #cfd5c8 100%);border:1px solid #c7cdbe;color:var(--ink-soft);transition:transform .1s ease;}
+  .pocket:hover{transform:scale(1.08);}
+  .pocket.empty-future{opacity:.35;cursor:default;}
+  .pocket.empty-future:hover{transform:none;}
+  .pocket.no-class{opacity:.25;cursor:default;background:var(--bg);border:1px dashed #c7cdbe;color:var(--ink-soft);}
+  .pocket.no-class:hover{transform:none;}
+  .pocket.present{background:radial-gradient(circle at 35% 30%, #6faa9c 0%, var(--teal) 65%);color:#fff;border-color:var(--teal);}
+  .pocket.absent{background:radial-gradient(circle at 35% 30%, #c47474 0%, var(--brick) 65%);color:#fff;border-color:var(--brick);}
+  .pocket.leave{background:radial-gradient(circle at 35% 30%, #b79bcf 0%, var(--leave) 65%);color:#fff;border-color:var(--leave);}
+  .pocket.holiday{background:radial-gradient(circle at 35% 30%, #8fa4b8 0%, var(--holiday) 65%);color:#fff;border-color:var(--holiday);}
+  .pocket.today-marker::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px dashed var(--amber);}
+  .legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--ink-soft);margin-top:10px;}
+  .legend span{display:flex;align-items:center;gap:5px;}
+  .legend i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 8px;text-align:center;}
+  .stat .n{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;}
+  .stat .l{font-size:9.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;}
+
+  .backup-row{display:flex;gap:10px;margin-top:20px;}
+  .backup-btn{flex:1;background:var(--surface);border:2px solid var(--ink-soft);color:var(--ink);border-radius:999px;padding:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;}
+
+  .reset-row{text-align:center;margin-top:16px;}
+  .reset-btn{background:none;border:none;color:var(--ink-soft);font-size:12px;text-decoration:underline;cursor:pointer;font-family:'Inter',sans-serif;}
+  .reset-btn:hover{color:var(--brick);}
+
+  .save-bar{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:#fff;border-radius:999px;padding:10px 10px 10px 18px;margin-bottom:16px;box-shadow:0 8px 24px rgba(28,43,35,.25);}
+  .save-bar .msg{font-size:13px;font-weight:500;}
+  .save-bar .msg .n{font-family:'JetBrains Mono',monospace;color:var(--amber);}
+  .save-btn{background:var(--teal);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;}
+  .save-btn:hover{background:#265c51;}
+  .save-btn:disabled{background:var(--ink-soft);cursor:default;}
+  .saved-toast{text-align:center;font-size:12px;color:var(--teal);font-weight:600;margin-bottom:16px;}
+  .save-error{text-align:center;font-size:12px;color:var(--brick);font-weight:600;margin-bottom:16px;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(28,43,35,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;}
+  .modal{background:var(--surface);border-radius:var(--radius);padding:20px;max-width:460px;width:100%;max-height:80vh;overflow:auto;}
+  .modal h3{font-family:'Bitter',serif;margin:0 0 10px;font-size:16px;}
+  .modal p{font-size:12px;color:var(--ink-soft);margin:0 0 10px;line-height:1.5;}
+  .modal textarea{width:100%;height:140px;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:10.5px;resize:vertical;}
+  .modal-btns{display:flex;gap:10px;margin-top:12px;}
+  .modal-btns button{flex:1;padding:10px;border-radius:999px;border:none;font-weight:700;font-size:12px;cursor:pointer;font-family:'Inter',sans-serif;}
+  .modal-btn-primary{background:var(--teal);color:#fff;}
+  .modal-btn-secondary{background:var(--foil);color:var(--ink);}
+  .modal-msg{font-size:11.5px;margin-top:8px;font-weight:600;}
+  .modal-msg.ok{color:var(--teal);}
+  .modal-msg.err{color:var(--brick);}
+
+  .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;gap:14px;}
+  .loading .splash-icon{width:56px;height:56px;border-radius:16px;background:linear-gradient(145deg, var(--teal), #234a41);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(28,43,35,.25);animation:pulse 1.4s ease-in-out infinite;}
+  .loading .splash-icon svg{width:30px;height:30px;}
+  .loading .splash-name{font-family:'Bitter',serif;font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.01em;}
+  .loading .splash-sub{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.1em;}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.06);opacity:.85;}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="loading">
+    <div class="splash-icon">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/>
+        <path d="M8 12h8M12 8v8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="splash-name">Attendance Rx</div>
+    <div class="splash-sub">Loading your record…</div>
+  </div>
+</div>
+
+<script>
+/*
+ * ============================================================
+ *  Attendance Rx — B.Pharm Sem 1 (Batch B)
+ *  Original build by Ronak Gip
+ *  © Ronak Gip — do not redistribute or resubmit without credit.
+ *  If you're reading this in DevTools/View Source: this app,
+ *  its data model, and its PCI attendance logic were designed
+ *  and built by Ronak Gip. Please keep the credit intact.
+ * ============================================================
+ */
+const DOW = ['S','M','T','W','T','F','S']; // — Ronak Gip build
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const STORAGE_KEY = 'bpharm-attendance-records-v3';
+const SEM_START = '2026-08-10';
+const SEM_DAYS = 90;
+
+const SUBJECTS = [
+  {code:'BPH101T', name:'Python Programming', type:'T'},
+  {code:'BPH102T', name:'General Pharmacy', type:'T'},
+  {code:'BPH102P', name:'General Pharmacy', type:'P'},
+  {code:'BPH103T', name:'Healthcare Psych. & Comm.', type:'T'},
+  {code:'BPH103P', name:'Healthcare Psych. & Comm.', type:'P'},
+  {code:'BPH104T', name:'Anatomy, Physio. & Patho I', type:'T'},
+  {code:'BPH104P', name:'Anatomy, Physio. & Patho I', type:'P'},
+  {code:'BPH105T', name:'Pharmacognosy', type:'T'},
+  {code:'BPH105P', name:'Pharmacognosy', type:'P'},
+  {code:'BPH106T', name:'Inorg. & Analytical Chem.', type:'T'},
+  {code:'BPH106P', name:'Inorg. & Analytical Chem.', type:'P'}
+];
+
+// Batch B weekly timetable — day index (0=Sun..6=Sat) -> array of periods that day.
+// key = the exact key used in records[date][key] (unique per period).
+// code = subject code (for name lookup + PCI aggregation). timeLabel shown when a subject has 2 periods same day.
+const SCHEDULE = {
+  0: [], // Sunday — no classes
+  1: [
+    {key:'BPH102P', code:'BPH102P'},
+    {key:'BPH103T', code:'BPH103T'},
+    {key:'BPH104T', code:'BPH104T'},
+    {key:'BPH102T', code:'BPH102T'}
+  ],
+  2: [
+    {key:'BPH106P', code:'BPH106P'},
+    {key:'BPH104T',     code:'BPH104T', timeLabel:'12:30pm'}, // HAPP-I, period 1 (Ms. Pratiksha Mali)
+    {key:'BPH104T__p2', code:'BPH104T', timeLabel:'2:20pm'},  // HAPP-I, period 2 (Dr. Sainika Rathod)
+    {key:'BPH105T', code:'BPH105T'}
+  ],
+  3: [
+    {key:'BPH104P', code:'BPH104P'},
+    {key:'BPH106T', code:'BPH106T'},
+    {key:'BPH102T', code:'BPH102T'},
+    {key:'BPH105T', code:'BPH105T'}
+  ],
+  4: [
+    {key:'BPH105P', code:'BPH105P'},
+    {key:'BPH106T', code:'BPH106T'},
+    {key:'BPH104T', code:'BPH104T'},
+    {key:'BPH105T', code:'BPH105T'}
+  ],
+  5: [
+    {key:'BPH103P', code:'BPH103P'},
+    {key:'BPH102T', code:'BPH102T'},
+    {key:'BPH106T', code:'BPH106T'}
+  ],
+  6: [
+    {key:'BPH101T', code:'BPH101T'}
+  ]
+};
+
+// Pseudo-subject so the calendar/history view can select & correct the Tuesday 2nd HAPP-I period specifically.
+const EXTRA_PERIOD_SUBJECTS = [
+  {code:'BPH104T__p2', name:'Anatomy, Physio. & Patho I — Tue 2nd period', type:'T'}
+];
+const SELECTABLE_SUBJECTS = SUBJECTS.concat(EXTRA_PERIOD_SUBJECTS);
+
+let memoryStore = {}; // last-resort fallback if even localStorage is blocked on this device
+
+function withTimeout(promise, ms){
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('storage timeout')), ms))
+  ]);
+}
+
+async function storageGet(key){
+  if(window.storage && typeof window.storage.get === 'function'){
+    try{
+      const res = await withTimeout(window.storage.get(key, false), 1500);
+      if(res) return res;
+    }catch(e){ /* fall through to localStorage — covers both errors AND a hung/unresponsive storage bridge */ }
+  }
+  try{
+    const raw = localStorage.getItem(key);
+    if(raw) return {key, value: raw, shared:false};
+  }catch(e){ /* localStorage blocked on this device — fall through to memory */ }
+  return memoryStore[key] ? {key, value: memoryStore[key], shared:false} : null;
+}
+async function storageSet(key, value){
+  if(window.storage && typeof window.storage.set === 'function'){
+    try{
+      const result = await withTimeout(window.storage.set(key, value, false), 1500);
+      if(result) return result;
+    }catch(e){ /* fall through to localStorage */ }
+  }
+  try{
+    localStorage.setItem(key, value);
+    return {key, value, shared:false};
+  }catch(e){
+    memoryStore[key] = value;
+    return {key, value, shared:false, memoryOnly:true};
+  }
+}
+
+// records[dateStr] = { holiday:true } OR { [subjectCode]: 'present'|'absent'|'leave', ... }
+let records = {};
+let savedRecords = {};
+let viewYear, viewMonth;
+let ready = false;
+let saveStatus = 'idle';
+let activeSubject = SUBJECTS[0].code;
+let modal = null; // null | 'export' | 'import'
+let modalMsg = '';
+let showOtherSubjects = false;
+
+function semStart(){ return new Date(SEM_START+'T00:00:00'); }
+function semEnd(){ const d = semStart(); d.setDate(d.getDate() + SEM_DAYS - 1); return d; }
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function inRange(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  const now = new Date(); now.setHours(0,0,0,0);
+  const cap = semEnd() < now ? semEnd() : now;
+  return d >= semStart() && d <= cap;
+}
+
+async function loadData(){
+  try{
+    const res = await withTimeout(storageGet(STORAGE_KEY), 2500);
+    if(res && res.value) records = JSON.parse(res.value);
+  }catch(e){ records = {}; }
+  savedRecords = JSON.parse(JSON.stringify(records));
+  viewYear = semStart().getFullYear();
+  viewMonth = semStart().getMonth();
+  ready = true;
+  render();
+}
+function isDirty(){ return JSON.stringify(records) !== JSON.stringify(savedRecords); }
+
+window.saveNow = async function(){
+  saveStatus = 'saving'; render();
+  try{
+    const result = await storageSet(STORAGE_KEY, JSON.stringify(records));
+    if(!result) throw new Error('empty result');
+    savedRecords = JSON.parse(JSON.stringify(records));
+    saveStatus = result.memoryOnly ? 'saved-memory-only' : 'saved';
+  }catch(e){ console.error('Save failed', e); saveStatus = 'error'; }
+  render();
+}
+
+// PCI rule: 75% required SEPARATELY per subject (Theory & Practical each counted on their own).
+// Leave counts as absent in the % — condonation is discretionary, don't rely on it.
+// [Ronak Gip — original PCI compliance logic]
+function computeStats(code){
+  let present=0, absent=0, leave=0;
+  for(const date in records){
+    const entry = records[date];
+    if(!entry || entry.holiday) continue;
+    for(const key in entry){
+      if(key === code || key.startsWith(code+'__p')){
+        const status = entry[key];
+        if(status === 'present') present++;
+        else if(status === 'absent') absent++;
+        else if(status === 'leave') leave++;
+      }
+    }
+  }
+  const total = present + absent + leave;
+  const pct = total === 0 ? 0 : (present/total*100);
+  return {total, present, absent, leave, pct};
+}
+function countHolidays(){
+  let n=0; for(const d in records){ if(records[d] && records[d].holiday) n++; } return n;
+}
+function computeAdvice(stats){
+  const {total, present, pct} = stats;
+  if(total === 0) return {ok:true, pill:'START', text:'No classes logged yet.'};
+  if(pct >= 75){
+    let safe = Math.floor(present/0.75 - total);
+    if(safe < 0) safe = 0;
+    return {ok:true, pill:'SAFE', text: safe===0 ? 'On the edge — don\u2019t miss the next one.' : `Can skip ${safe} more and stay \u226575%.`};
+  } else {
+    const needed = Math.ceil((0.75*total - present)/0.25);
+    return {ok:false, pill:'BELOW 75%', text:`Attend next ${needed} in a row to reach 75%.`};
+  }
+}
+
+function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+function firstWeekday(y,m){ return new Date(y, m, 1).getDay(); }
+
+function isSubjectScheduled(code, dow){
+  const periods = SCHEDULE[dow] || [];
+  return periods.some(p => p.code === code || p.key === code);
+}
+
+function buildCalendarHTML(code){
+  const today = todayStr();
+  const dim = daysInMonth(viewYear, viewMonth);
+  const startDow = firstWeekday(viewYear, viewMonth);
+  let cells = '';
+  DOW.forEach(d => cells += `<div class="dow">${d}</div>`);
+  for(let i=0;i<startDow;i++) cells += `<div></div>`;
+  const now = new Date(); now.setHours(0,0,0,0);
+  const start = semStart(); const end = semEnd();
+  for(let day=1; day<=dim; day++){
+    const dateStr = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const cellDate = new Date(viewYear, viewMonth, day);
+    const outOfRange = cellDate < start || cellDate > end || cellDate > now;
+    const entry = records[dateStr];
+    const hasEntry = !!(entry && entry[code]);
+    const scheduled = isSubjectScheduled(code, cellDate.getDay());
+    const noClass = !outOfRange && !scheduled && !hasEntry;
+    let cls = 'pocket';
+    if(entry && entry.holiday) cls += ' holiday';
+    else if(entry && entry[code] === 'present') cls += ' present';
+    else if(entry && entry[code] === 'absent') cls += ' absent';
+    else if(entry && entry[code] === 'leave') cls += ' leave';
+    else if(outOfRange) cls += ' empty-future';
+    else if(noClass) cls += ' no-class';
+    if(dateStr === today) cls += ' today-marker';
+    const clickable = !outOfRange && (scheduled || hasEntry);
+    let label = dateStr;
+    if(cellDate < start) label = 'Before semester start';
+    else if(cellDate > end) label = 'After 90-day semester period';
+    else if(entry && entry.holiday) label = 'Holiday';
+    else if(noClass) label = 'No class this day per timetable';
+    cells += `<div class="${cls}" ${clickable ? `onclick="cyclePocket('${dateStr}')"` : ''} title="${label}">${day}</div>`;
+  }
+  return cells;
+}
+
+window.cyclePocket = function(dateStr){
+  if(!inRange(dateStr)) return;
+  const entry = records[dateStr] || {};
+  const dow = new Date(dateStr+'T00:00:00').getDay();
+  const alreadyHasEntry = !!entry[activeSubject];
+  if(!entry.holiday && !isSubjectScheduled(activeSubject, dow) && !alreadyHasEntry) return;
+  if(entry.holiday){
+    delete records[dateStr]; // holiday -> unmarked (cycle wraps)
+    render();
+    return;
+  }
+  const order = ['present','absent','leave'];
+  const cur = entry[activeSubject];
+  const idx = cur ? order.indexOf(cur) : -1;
+  if(idx === order.length-1){
+    const otherMarked = Object.keys(entry).filter(k => k !== activeSubject && k !== 'holiday' && entry[k]);
+    if(otherMarked.length > 0 && !confirm('Marking this day as Holiday will clear attendance already logged for ' + otherMarked.length + ' other subject(s) on ' + dateStr + '. Continue?')) return;
+    records[dateStr] = {holiday:true}; // leave -> holiday (holiday is day-level, clears all subjects that day)
+  } else {
+    entry[activeSubject] = order[idx+1];
+    records[dateStr] = entry;
+  }
+  render();
+}
+
+window.setTodayStatus = function(code, status){
+  const date = todayStr();
+  if(!inRange(date)) return;
+  const entry = records[date] || {};
+  if(entry.holiday) delete entry.holiday;
+  if(entry[code] === status) delete entry[code]; else entry[code] = status;
+  if(Object.keys(entry).length === 0) delete records[date]; else records[date] = entry;
+  render();
+}
+
+window.toggleTodayHoliday = function(){
+  const date = todayStr();
+  if(!inRange(date)) return;
+  const entry = records[date];
+  if(entry && entry.holiday){
+    delete records[date];
+  } else {
+    const markedCount = entry ? Object.keys(entry).filter(k => k !== 'holiday' && entry[k]).length : 0;
+    if(markedCount > 0 && !confirm('Marking today as Holiday will clear attendance already logged for ' + markedCount + ' subject(s) today. Continue?')) return;
+    records[date] = {holiday:true};
+  }
+  render();
+}
+
+window.toggleOtherSubjects = function(){ showOtherSubjects = !showOtherSubjects; render(); }
+
+window.setActiveSubject = function(code){ activeSubject = code; render(); }
+
+window.changeMonth = function(delta){
+  let ny = viewYear, nm = viewMonth + delta;
+  if(nm < 0){ nm = 11; ny--; }
+  if(nm > 11){ nm = 0; ny++; }
+  const candidate = new Date(ny, nm, 1);
+  const startCap = new Date(semStart().getFullYear(), semStart().getMonth(), 1);
+  const endCap = new Date(semEnd().getFullYear(), semEnd().getMonth(), 1);
+  if(candidate < startCap || candidate > endCap) return;
+  viewYear = ny; viewMonth = nm; render();
+}
+
+window.doReset = function(){
+  if(confirm('Clear all attendance records? This cannot be undone.')){
+    records = {}; saveNow();
+  }
+}
+
+window.openExport = function(){ modal = 'export'; modalMsg=''; render(); }
+window.openImport = function(){ modal = 'import'; modalMsg=''; render(); }
+window.closeModal = function(){ modal = null; render(); }
+window.copyExport = function(){
+  const ta = document.getElementById('exportArea');
+  if(ta){
+    ta.select();
+    try{ document.execCommand('copy'); modalMsg = '\u2713 Copied to clipboard'; }
+    catch(e){ modalMsg = 'Couldn\u2019t auto-copy — select the text manually and copy.'; }
+  }
+  render();
+}
+window.doImport = function(){
+  const ta = document.getElementById('importArea');
+  if(!ta) return;
+  try{
+    const parsed = JSON.parse(ta.value);
+    records = parsed;
+    modalMsg = '\u2713 Imported. Now tap Save to keep it.';
+    render();
+  }catch(e){
+    modalMsg = 'That doesn\u2019t look like valid backup text — check you copied the whole thing.';
+    render();
+  }
+}
+
+function render(){
+  // Attribution: Attendance Rx build & PCI attendance logic — Ronak Gip.
+  if(!ready) return;
+  const today = todayStr();
+  const todayEntry = records[today] || {};
+  const isHolidayToday = !!todayEntry.holiday;
+  const dirty = isDirty();
+  const todayDow = new Date(today+'T00:00:00').getDay();
+  const todaysPeriods = SCHEDULE[todayDow] || [];
+  const todaysCodes = [...new Set(todaysPeriods.map(p => p.code))];
+  const todaysSubjects = SUBJECTS.filter(s => todaysCodes.includes(s.code));
+  const otherSubjects = SUBJECTS.filter(s => !todaysCodes.includes(s.code));
+  const markedExtras = otherSubjects.filter(s => todayEntry[s.code]);
+  const otherSubjectsToShow = showOtherSubjects ? otherSubjects : markedExtras;
+
+  const allStats = SUBJECTS.map(s => ({...s, stats: computeStats(s.code)}));
+  const belowList = allStats.filter(s => s.stats.total > 0 && s.stats.pct < 75);
+  const anyData = allStats.some(s => s.stats.total > 0);
+
+  const activeStats = computeStats(activeSubject);
+  const advice = computeAdvice(activeStats);
+  const activeMeta = SELECTABLE_SUBJECTS.find(s => s.code === activeSubject);
+
+  const startCap = new Date(semStart().getFullYear(), semStart().getMonth(), 1);
+  const endCap = new Date(semEnd().getFullYear(), semEnd().getMonth(), 1);
+  const curMonth = new Date(viewYear, viewMonth, 1);
+  const prevDisabled = curMonth <= startCap;
+  const nextDisabled = curMonth >= endCap;
+
+  document.getElementById('app').innerHTML = `
+    <div class="label-strip">
+      <span class="eyebrow">Rx · Daily Dose</span>
+      <h1>Attendance Tracker</h1>
+      <div class="sub">B.Pharm · Sem 1 · Batch B · ${SEM_START} → 90-day period</div>
+      <div class="sub" style="display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);opacity:.9;margin-top:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+          <path d="M12 2 L21 5.5 V11 C21 16.5 17.2 20.7 12 22 C6.8 20.7 3 16.5 3 11 V5.5 Z" fill="var(--teal)" stroke="var(--amber)" stroke-width="1"/>
+          <text x="12" y="16.5" text-anchor="middle" font-family="Bitter, serif" font-size="12" font-weight="700" fill="var(--amber)">R</text>
+        </svg>
+        Crafted by Ronak Gip
+      </div>
+    </div>
+
+    <div class="info-card">
+      <b>PCI rule:</b> minimum 75% attendance required in <b>each subject separately</b> — every Theory and every Practical head, individually. Missing 75% in even one subject makes you exam-ineligible for that subject alone. Leave counts as absent here — Principal's condonation is discretionary, don't bank on it.
+    </div>
+
+    ${anyData ? `
+      <div class="risk-banner ${belowList.length===0 ? 'ok' : ''}">
+        ${belowList.length===0
+          ? `<b>\u2713 All logged subjects \u226575%</b> — keep it up.`
+          : `<b>\u26A0 ${belowList.length} subject${belowList.length===1?'':'s'} below 75%:</b> ${belowList.map(s=>s.code+' ('+s.stats.pct.toFixed(0)+'%)').join(', ')}`}
+      </div>
+    ` : ''}
+
+    <div class="dash-grid">
+      ${allStats.map(s => `
+        <div class="dash-card ${s.code===activeSubject?'active':''} ${s.stats.total===0?'empty':(s.stats.pct>=75?'ok':'bad')}" onclick="setActiveSubject('${s.code}')">
+          <div class="code">${s.code}</div>
+          <div class="name">${s.name}</div>
+          <div class="pct">${s.stats.total===0 ? '—' : s.stats.pct.toFixed(0)+'%'}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card">
+      <h2>Today's dose <span class="today-date">${today}</span></h2>
+      ${todaysPeriods.length === 0 ? `
+        <div style="font-size:12.5px;color:var(--ink-soft);padding:6px 0;">No lectures scheduled today as per timetable.</div>
+      ` : todaysPeriods.map(p => {
+        const meta = SUBJECTS.find(s => s.code === p.code);
+        return `
+        <div class="subj-row">
+          <div class="subj-info">
+            <div class="subj-code">${p.code}${p.timeLabel ? ' · '+p.timeLabel : ''}</div>
+            <div class="subj-name">${meta.name}</div>
+          </div>
+          <div class="subj-btns">
+            <button class="mini-btn present ${todayEntry[p.key]==='present'?'active':''}" ${isHolidayToday?'disabled':''} title="Present" onclick="setTodayStatus('${p.key}','present')">P</button>
+            <button class="mini-btn absent ${todayEntry[p.key]==='absent'?'active':''}" ${isHolidayToday?'disabled':''} title="Absent" onclick="setTodayStatus('${p.key}','absent')">A</button>
+            <button class="mini-btn leave ${todayEntry[p.key]==='leave'?'active':''}" ${isHolidayToday?'disabled':''} title="Leave" onclick="setTodayStatus('${p.key}','leave')">L</button>
+          </div>
+        </div>
+      `;}).join('')}
+      ${otherSubjectsToShow.length > 0 ? `
+        <div style="margin-top:${todaysPeriods.length?'8':'0'}px;padding-top:8px;${todaysPeriods.length?'border-top:1px dashed var(--line);':''}">
+          <div style="font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;font-family:'JetBrains Mono',monospace;margin-bottom:4px;">Extra / makeup</div>
+          ${otherSubjectsToShow.map(s => `
+            <div class="subj-row">
+              <div class="subj-info">
+                <div class="subj-code">${s.code}</div>
+                <div class="subj-name">${s.name}</div>
+              </div>
+              <div class="subj-btns">
+                <button class="mini-btn present ${todayEntry[s.code]==='present'?'active':''}" ${isHolidayToday?'disabled':''} title="Present" onclick="setTodayStatus('${s.code}','present')">P</button>
+                <button class="mini-btn absent ${todayEntry[s.code]==='absent'?'active':''}" ${isHolidayToday?'disabled':''} title="Absent" onclick="setTodayStatus('${s.code}','absent')">A</button>
+                <button class="mini-btn leave ${todayEntry[s.code]==='leave'?'active':''}" ${isHolidayToday?'disabled':''} title="Leave" onclick="setTodayStatus('${s.code}','leave')">L</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${otherSubjects.length > 0 ? `
+        <button class="reset-btn" style="display:block;margin-top:8px;" onclick="toggleOtherSubjects()">${showOtherSubjects ? '\u2212 Hide other subjects' : '+ Other subjects (extra / makeup class)'}</button>
+      ` : ''}
+      ${todaysPeriods.length > 0 || otherSubjectsToShow.length > 0 ? `
+      <div class="holiday-row">
+        <span>College holiday today? (clears all ticks above)</span>
+        <button class="holiday-toggle ${isHolidayToday?'active':''}" onclick="toggleTodayHoliday()">${isHolidayToday ? '\u2713 Holiday' : 'Mark Holiday'}</button>
+      </div>
+      ` : ''}
+    </div>
+
+    <div class="card">
+      <select class="subj-select" onchange="setActiveSubject(this.value)">
+        ${SELECTABLE_SUBJECTS.map(s => `<option value="${s.code}" ${s.code===activeSubject?'selected':''}>${s.code} — ${s.name}</option>`).join('')}
+      </select>
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)" ${prevDisabled?'disabled':''}>&#8249;</button>
+        <span class="month-name">${MONTHS[viewMonth]} ${viewYear}</span>
+        <button onclick="changeMonth(1)" ${nextDisabled?'disabled':''}>&#8250;</button>
+      </div>
+      <div class="blister">${buildCalendarHTML(activeSubject)}</div>
+      <div class="legend">
+        <span><i style="background:var(--teal)"></i>Present</span>
+        <span><i style="background:var(--brick)"></i>Absent</span>
+        <span><i style="background:var(--leave)"></i>Leave</span>
+        <span><i style="background:var(--holiday)"></i>Holiday</span>
+        <span><i style="background:var(--foil);border:1px solid #c7cdbe"></i>Unmarked</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-bottom:8px;">${activeMeta.code} — ${activeMeta.name}</h2>
+      <span style="display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;padding:3px 9px;border-radius:999px;margin-bottom:6px;font-weight:700;background:${advice.ok?'var(--teal-soft)':'var(--brick-soft)'};color:${advice.ok?'var(--teal)':'var(--brick)'};">${advice.pill}</span>
+      <div style="font-size:13px;color:${advice.ok?'var(--teal)':'var(--brick)'};font-weight:500;">${advice.text}</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="n">${activeStats.total}</div><div class="l">Classes</div></div>
+      <div class="stat"><div class="n" style="color:var(--teal)">${activeStats.present}</div><div class="l">Present</div></div>
+      <div class="stat"><div class="n" style="color:var(--brick)">${activeStats.absent}</div><div class="l">Absent</div></div>
+      <div class="stat"><div class="n" style="color:var(--leave)">${activeStats.leave}</div><div class="l">Leave</div></div>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--ink-soft);margin-top:-8px;margin-bottom:16px;">${countHolidays()} holiday${countHolidays()===1?'':'s'} marked this semester (all subjects)</div>
+
+    ${dirty ? `
+      <div class="save-bar">
+        <span class="msg">Unsaved ticks <span class="n">·</span> tap Save to keep them</span>
+        <button class="save-btn" onclick="saveNow()" ${saveStatus==='saving' ? 'disabled' : ''}>${saveStatus==='saving' ? 'Saving…' : 'Save'}</button>
+      </div>
+    ` : ''}
+    ${(!dirty && saveStatus==='saved') ? `<div class="saved-toast">&#10003; All changes saved</div>` : ''}
+    ${(!dirty && saveStatus==='saved-memory-only') ? `<div class="save-error">&#10003; Saved for this session only \u2014 this device/browser is blocking persistent storage entirely. Use Export Backup below before closing, or reopen this file in Chrome and use "Add to Home Screen".</div>` : ''}
+    ${saveStatus==='error' ? `<div class="save-error">Save failed — your viewer may be blocking storage. Open this file in Chrome (Add to Home Screen) instead. Meanwhile, use Backup below so you don't lose ticks.</div>` : ''}
+
+    <div class="backup-row">
+      <button class="backup-btn" onclick="openExport()">Export Backup</button>
+      <button class="backup-btn" onclick="openImport()">Import Backup</button>
+    </div>
+
+    <div class="reset-row">
+      <button class="reset-btn" onclick="doReset()">Reset all records</button>
+    </div>
+    <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--ink-soft);opacity:.5;margin-top:10px;letter-spacing:.05em;">Attendance Rx — original build by Ronak Gip</div>
+
+    ${modal === 'export' ? `
+      <div class="modal-overlay" onclick="if(event.target===this) closeModal()">
+        <div class="modal">
+          <h3>Export Backup</h3>
+          <p>Copy this text and save it somewhere safe (Notes, WhatsApp to yourself). Paste it back via "Import Backup" any time to restore.</p>
+          <textarea id="exportArea" readonly>${JSON.stringify(records)}</textarea>
+          ${modalMsg ? `<div class="modal-msg ${modalMsg.startsWith('\u2713')?'ok':'err'}">${modalMsg}</div>` : ''}
+          <div class="modal-btns">
+            <button class="modal-btn-primary" onclick="copyExport()">Copy</button>
+            <button class="modal-btn-secondary" onclick="closeModal()">Close</button>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+    ${modal === 'import' ? `
+      <div class="modal-overlay" onclick="if(event.target===this) closeModal()">
+        <div class="modal">
+          <h3>Import Backup</h3>
+          <p>Paste your previously exported backup text below. This will replace your current records.</p>
+          <textarea id="importArea" placeholder="Paste backup text here"></textarea>
+          ${modalMsg ? `<div class="modal-msg ${modalMsg.startsWith('\u2713')?'ok':'err'}">${modalMsg}</div>` : ''}
+          <div class="modal-btns">
+            <button class="modal-btn-primary" onclick="doImport()">Import</button>
+            <button class="modal-btn-secondary" onclick="closeModal()">Close</button>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+loadData();
+
+// Absolute last-resort failsafe: no matter what goes wrong above, never let the
+// user stare at "Loading your record..." forever. Force a render with an empty
+// (in-memory-only) record set after 4s if loadData hasn't finished by then.
+setTimeout(function(){
+  if(!ready){
+    records = {}; savedRecords = {};
+    viewYear = semStart().getFullYear();
+    viewMonth = semStart().getMonth();
+    ready = true;
+    render();
+  }
+}, 4000);
+
+window.addEventListener('beforeunload', function(e){
+  if(isDirty()){ e.preventDefault(); e.returnValue = ''; }
+});
+</script>
+</body>
+</html>
